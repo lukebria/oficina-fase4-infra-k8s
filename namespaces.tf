@@ -7,7 +7,7 @@
 # EKS já tem custo por hora mesmo fora de free tier - dobrar isso não cabe na
 # restrição de crédito do AWS Academy Learner Lab).
 #
-# O deploy da aplicação principal (repositório oficina-mvp-java-backend) usa
+# O deploy dos microsserviços (repositórios oficina-fase4-*-service) usa
 # estes namespaces via `kubectl apply -n homolog` / `-n prod`, escolhido a
 # partir da branch de origem do push (ver plans/04-app-java-fase3.md).
 # ==============================================================================

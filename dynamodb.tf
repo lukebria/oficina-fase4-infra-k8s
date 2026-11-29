@@ -11,13 +11,13 @@
 # tabela de lock que ainda não existe):
 #   Fase 1 (este arquivo): cria a tabela usando o backend atual, sem lock.
 #   Fase 2 (manual, depois que a Fase 1 aplicar com sucesso): adicionar
-#     `dynamodb_table = "oficina-mvp-infra-iac-tf-lock"` em backends.tf e rodar
+#     `dynamodb_table = "oficina-fase4-tf-lock"` em backends.tf e rodar
 #     `terraform init -migrate-state`. Só faz sentido depois que a tabela já
 #     existir de fato na conta - por isso não entra no mesmo commit.
 # ==============================================================================
 
 resource "aws_dynamodb_table" "terraform_lock" {
-  name         = "oficina-mvp-infra-iac-tf-lock"
+  name         = "oficina-fase4-tf-lock"
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "LockID"
 
@@ -27,7 +27,7 @@ resource "aws_dynamodb_table" "terraform_lock" {
   }
 
   tags = {
-    Name        = "oficina-mvp-tf-lock"
-    Description = "Lock do state do Terraform - compartilhado pelos 3 repos de infra"
+    Name        = "oficina-fase4-tf-lock"
+    Description = "Lock do state do Terraform - compartilhado pelos repos da Fase 4"
   }
 }

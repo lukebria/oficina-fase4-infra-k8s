@@ -1,21 +1,24 @@
-# Tags comuns a todo recurso AWS deste repo (via default_tags do provider, ver provider.tf) - padrão do projeto
-# (plano 11): mesmo Project nos 3 repos de Terraform, para filtrar tudo no Tag Editor com Project = oficina-mvp.
+# Tags comuns a todo recurso AWS deste repo (via default_tags do provider, ver provider.tf). Mesmo Project em todos
+# os repos da Fase 4, para filtrar tudo no Tag Editor com Project = oficina-fase4.
 # Cada recurso ainda recebe Name + Description dizendo o que é.
 locals {
   common_tags = {
-    Project     = "oficina-mvp"
-    Repository  = "oficina-mvp-infra-iac"
+    Project     = "oficina-fase4"
+    Repository  = "oficina-fase4-infra-k8s"
     Component   = "kubernetes"
     Environment = var.environment
     ManagedBy   = "terraform"
-    Course      = "FIAP POSTECH 13SOAT - Tech Challenge Fase 3"
+    Course      = "FIAP POSTECH 12SOAT - Tech Challenge Fase 4"
   }
 }
 
-# Chamada do Módulo ECR
+# Chamada do Módulo ECR - um repositório de imagens por microsserviço (plano 02 da Fase 4)
 module "ecr" {
-  source          = "./modules/ecr"
-  repository_name = var.project_name
+  for_each = toset(var.services)
+  source   = "./modules/ecr"
+
+  repository_name = "${var.project_name}-${each.key}"
+  description     = "Imagens Docker do microsservico ${var.project_name}-${each.key}"
 }
 
 # Chamada do Módulo EKS
@@ -26,6 +29,8 @@ module "eks" {
   subnet_ids   = data.aws_subnets.default.ids
   # default_tags do provider não chegam às instâncias EC2 criadas pelo node group - o módulo repassa via launch template
   node_tags = local.common_tags
+  # Fase 4: 3 microsserviços Java por namespace + Kong, New Relic e metrics-server (plano 02: 3 x t3.medium)
+  desired_size = var.node_desired_size
 }
 
 # Chamada do Módulo Kong (API Gateway rodando dentro do cluster EKS)

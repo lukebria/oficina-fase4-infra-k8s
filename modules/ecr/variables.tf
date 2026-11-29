@@ -1,7 +1,12 @@
 variable "repository_name" {
   description = "Nome do repositório ECR"
   type        = string
-  default     = "oficina-mecnica-lab"
+}
+
+variable "description" {
+  description = "Descrição do repositório (tag Description)"
+  type        = string
+  default     = "Imagens Docker de microsservico"
 }
 
 variable "tags" {
