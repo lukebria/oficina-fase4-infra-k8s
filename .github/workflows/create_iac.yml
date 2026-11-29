@@ -1,0 +1,123 @@
+name: "Oficina IaC - Create"
+
+# 1. GATILHOS: Dispara no PR e no Push para homolog/master (git flow: feat -> homolog -> master),
+# e via execução manual. Aplica automaticamente em push para as duas branches (infra é compartilhada
+# entre os ambientes - namespaces separam homolog/prod dentro do mesmo cluster).
+on:
+  pull_request:
+    branches:
+      - homolog
+      - master
+  push:
+    branches:
+      - homolog
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  # ==========================================
+  # JOB 1: CHECK DE FORMATAÇÃO E VALIDAÇÃO
+  # ==========================================
+  fmt-validate:
+    name: "1. Format & Validate"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.0
+
+      - name: Terraform Format Check
+        run: terraform fmt -check
+
+      # Sem backend e sem credenciais AWS: valida sintaxe/schema mesmo com o Learner Lab desligado.
+      - name: Terraform Init (sem backend)
+        run: terraform init -backend=false
+
+      - name: Terraform Validate
+        run: terraform validate
+
+  # ==========================================
+  # JOB 2: SIMULAÇÃO / PLAN (PR + Main)
+  # ==========================================
+  plan:
+    name: "2. Terraform Plan"
+    needs: fmt-validate # Só roda se a validação passar
+    # Chave de deploy (plans/10): precisa de credenciais AWS - só roda com DEPLOY_ENABLED=true ou disparo manual.
+    if: (vars.DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_DEFAULT_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.0
+
+      # Plano 18: bucket de state da conta das credenciais (criado na 1ª subida em cada conta)
+      - name: Terraform Init
+        run: terraform init -backend-config="bucket=$(bash scripts/state-bucket.sh --create)"
+
+      - name: Terraform Plan
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_DEFAULT_REGION }}
+          TF_VAR_customer_jwt_secret: ${{ secrets.CUSTOMER_JWT_SECRET }}
+          TF_VAR_new_relic_license_key: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+        run: terraform plan -input=false
+
+  # ==========================================
+  # JOB 3: APLICAÇÃO / APPLY (homolog ou master)
+  # ==========================================
+  apply:
+    name: "3. Terraform Apply"
+    needs: plan # Só roda se o Plan passar
+    # Condição: Executa apenas no Push para 'homolog'/'master' ou disparo manual nessas branches
+    # Chave de deploy (plans/10): DEPLOY_ENABLED=true (ou disparo manual) + push/dispatch em homolog/master.
+    if: (vars.DEPLOY_ENABLED == 'true' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/master' || github.ref == 'refs/heads/homolog') && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: ${{ vars.AWS_DEFAULT_REGION }}
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.5.0
+
+      # Plano 18: bucket de state da conta das credenciais (criado na 1ª subida em cada conta)
+      - name: Terraform Init
+        run: terraform init -backend-config="bucket=$(bash scripts/state-bucket.sh --create)"
+
+      - name: Terraform Apply
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_DEFAULT_REGION }}
+          TF_VAR_customer_jwt_secret: ${{ secrets.CUSTOMER_JWT_SECRET }}
+          TF_VAR_new_relic_license_key: ${{ secrets.NEW_RELIC_LICENSE_KEY }}
+        run: terraform apply -auto-approve -input=false
