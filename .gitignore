@@ -19,3 +19,39 @@ crash.log
 # Segredos
 .env
 *.env
+# ==========================================
+# 1. ARQUIVOS E PASTAS DO TERRAFORM
+# ==========================================
+# Ignora o cache do Terraform e os binários pesados dos provedores
+.terraform.lock.hcl
+
+# Ignora os arquivos de estado locais (pois já estamos usando o S3 remoto)
+*.tfstate.backup
+
+# Ignora planos gerados localmente e arquivos de variáveis sensíveis
+*.tfplan
+*.tfvars.json
+
+# Ignora logs de crash ou execução do Terraform
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ==========================================
+# 2. CHAVES E CREDENCIAIS DE SEGURANÇA
+# ==========================================
+# Evita vazar credenciais ou chaves da AWS por engano
+*.pem
+*.pub
+.aws/
+
+# ==========================================
+# 3. SISTEMA OPERACIONAL E IDEs
+# ==========================================
+# VS Code / JetBrains / Mac
+Thumbs.db
+# ==========================================
+# 4. RUNBOOK (scripts Node)
+# ==========================================
