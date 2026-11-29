@@ -7,8 +7,8 @@ resource "aws_eks_cluster" "this" {
   }
 
   tags = merge(var.tags, {
-    Name        = "oficina-mvp-eks"
-    Description = "Cluster Kubernetes que roda o Kong e a aplicacao - namespaces homolog e prod"
+    Name        = var.cluster_name
+    Description = "Cluster Kubernetes que roda o Kong e os microsservicos - namespaces homolog e prod"
   })
 }
 
@@ -19,24 +19,32 @@ resource "aws_launch_template" "nodes" {
   name_prefix = "${var.cluster_name}-nodes-"
   description = "Tags das maquinas (EC2) do node group do EKS"
 
+  # Fase 4: o Learner Lab não permite criar IAM roles (sem IRSA), então os pods acessam SQS/SNS/DynamoDB com a
+  # LabRole do nó via IMDS. Com hop limit 1 (padrão do IMDSv2) a resposta não chega aos containers; 2 resolve.
+  metadata_options {
+    http_endpoint               = "enabled"
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
+
   tag_specifications {
     resource_type = "instance"
     tags = merge(var.node_tags, {
-      Name        = "oficina-mvp-eks-node"
-      Description = "Maquina worker do cluster EKS - roda Kong app metrics-server e New Relic"
+      Name        = "${var.cluster_name}-node"
+      Description = "Maquina worker do cluster EKS - roda Kong microsservicos metrics-server e New Relic"
     })
   }
 
   tag_specifications {
     resource_type = "volume"
     tags = merge(var.node_tags, {
-      Name        = "oficina-mvp-eks-node-disk"
+      Name        = "${var.cluster_name}-node-disk"
       Description = "Disco da maquina worker do cluster EKS"
     })
   }
 
   tags = merge(var.tags, {
-    Name        = "oficina-mvp-eks-nodes-template"
+    Name        = "${var.cluster_name}-nodes-template"
     Description = "Launch template que etiqueta as EC2 do node group do EKS"
   })
 }
@@ -61,7 +69,7 @@ resource "aws_eks_node_group" "this" {
   }
 
   tags = merge(var.tags, {
-    Name        = "oficina-mvp-eks-nodes"
+    Name        = "${var.cluster_name}-nodes"
     Description = "Grupo de maquinas EC2 do cluster EKS"
   })
 }

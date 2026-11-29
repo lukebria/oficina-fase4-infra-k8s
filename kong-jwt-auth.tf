@@ -1,7 +1,7 @@
 # ==============================================================================
 # VALIDAÇÃO DO JWT DE CLIENTE NO KONG (API GATEWAY) — ADR-006
 # ==============================================================================
-# Decisão registrada em oficina-mvp-java-backend/docs/architecture/adrs/ADR-006:
+# Decisão da Fase 3 (oficina-mvp-java-backend/docs/architecture/adrs/ADR-006), mantida na Fase 4:
 # o Kong valida a assinatura e a expiração do JWT do cliente (emitido pela Lambda
 # oficina-auth-function) via o plugin nativo "jwt", ANTES de rotear a requisição
 # para a aplicação principal. É defesa em profundidade: a aplicação continua
@@ -15,7 +15,7 @@
 #
 # Só protege as rotas públicas de OS (/api/public/service-orders/**) - ver o
 # Ingress dedicado com a anotação "konghq.com/plugins" em
-# oficina-mvp-java-backend/k8s/ingress-public.yaml. As demais rotas (admin,
+# k8s/ do microsserviço (Fase 4: cada serviço traz o seu Ingress). As demais rotas (admin,
 # health, endpoint interno da Lambda) continuam passando pelo Ingress geral,
 # sem este plugin.
 #
